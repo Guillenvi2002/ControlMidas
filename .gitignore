@@ -1,0 +1,12 @@
+# Base de datos local (para no subir tus alimentos personales)
+*.db
+inventario.db
+
+# Archivos de entorno y claves
+.env
+*.pyc
+__pycache__/
+
+# Entornos virtuales
+venv/
+env/

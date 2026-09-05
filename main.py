@@ -2,6 +2,7 @@ import sqlite3
 from datetime import datetime
 import customtkinter as ctk
 from tkinter import messagebox
+from datetime import datetime, timedelta
 
 # Configuración visual de la interfaz
 ctk.set_appearance_mode("System")
@@ -12,7 +13,16 @@ class AppVencimientoComida(ctk.CTk):
         super().__init__()
 
         self.title("ControlMidas - Gestión de Inventario")
-        self.geometry("900x650")
+        """ 
+        width = self.winfo_screenwidth()
+        height = self.winfo_screenheight()
+        geometry = str(width) + "x" + str(height)
+        self.geometry(geometry) 
+        """
+        self.geometry("1920x1080")
+        self.minsize(900,650)
+        self.after(10, lambda: self.state("zoomed"))
+        ctk.set_default_color_theme("green")  # Themes: "blue" (standard), "green", "dark-blue"
 
         # Configuración del icono (Opción .ico en Windows)
         try:
@@ -66,15 +76,86 @@ class AppVencimientoComida(ctk.CTk):
         """)
         self.conn.commit()
 
+    def obtener_conteo_urgentes(self):
+        """Devuelve la cantidad de alimentos que vencen en los próximos 3 días (rango naranja)."""
+        hoy = datetime.now().date()
+        fecha_limite = hoy + timedelta(days=3)
+
+        hoy_str = hoy.strftime("%Y-%m-%d")
+        limite_str = fecha_limite.strftime("%Y-%m-%d")
+
+        # Selecciona alimentos cuya fecha esté entre hoy y dentro de 3 días
+        self.cursor.execute("""
+            SELECT COUNT(*) FROM alimentos 
+            WHERE fecha_vencimiento >= ? AND fecha_vencimiento <= ?
+        """, (hoy_str, limite_str))
+        
+        total_urgentes = self.cursor.fetchone()[0]
+        return total_urgentes
+
     def al_cerrar(self):
         """Cierra la conexión a la BD adecuadamente al salir de la app."""
         self.conn.close()
         self.destroy()
 
     # --- DISEÑO: PESTAÑA FORMULARIO ---
+    
 
     def crear_pestana_formulario(self):
+
+        # Permitir que ambas columnas crezcan de forma equilibrada
         self.tab_form.grid_columnconfigure(0, weight=1)
+        self.tab_form.grid_columnconfigure(1, weight=1)
+        self.tab_form.grid_rowconfigure(0, weight=1)
+
+        # --- COLUMNA IZQUIERDA: FORMULARIO ---
+        frame_form = ctk.CTkFrame(self.tab_form)
+        frame_form.grid(row=0, column=0, pady=20, padx=20, sticky="nsew")
+
+      
+
+        # --- COLUMNA DERECHA: DASHBOARD & WIDGETS ---
+        frame_dashboard = ctk.CTkFrame(self.tab_form)
+        frame_dashboard.grid(row=0, column=1, pady=20, padx=20, sticky="nsew")
+        frame_dashboard.grid_columnconfigure(0, weight=1)
+
+        # Título del panel secundario
+        lbl_dash_title = ctk.CTkLabel(
+            frame_dashboard, 
+            text="Resumen de tu Despensa", 
+            font=ctk.CTkFont(size=20, weight="bold")
+        )
+        lbl_dash_title.pack(pady=15, padx=10)
+
+        # Widget 1: Alertas críticas
+        self.card_alertas = ctk.CTkFrame(frame_dashboard, fg_color="#2B2B2B")
+        self.card_alertas.pack(fill="x", padx=15, pady=10)
+        
+        self.lbl_urgentes = ctk.CTkLabel(
+            self.card_alertas, 
+            text="⚠️ Alimentos por vencer pronto: " + str(self.obtener_conteo_urgentes()), 
+            font=ctk.CTkFont(size=14, weight="bold"),
+            text_color="#FFA500"
+        )
+        self.lbl_urgentes.pack(pady=10)
+
+        # Widget 2: Consejo de Conservación
+        card_tips = ctk.CTkFrame(frame_dashboard)
+        card_tips.pack(fill="x", padx=15, pady=10)
+        
+        ctk.CTkLabel(
+            card_tips, 
+            text="Consejo ControlMidas", 
+            font=ctk.CTkFont(size=14, weight="bold")
+        ).pack(anchor="center", padx=10, pady=(10, 2))
+
+        ctk.CTkLabel(
+            card_tips, 
+            text="Agrupa los productos lácteos en los estantes centrales de la nevera donde la temperatura es más estable.",
+            wraplength=300, 
+            justify="left",
+            text_color="gray"
+        ).pack(anchor="w", padx=10, pady=(0, 10))
 
         frame_form = ctk.CTkFrame(self.tab_form, width=520)
         frame_form.grid(row=0, column=0, pady=20, padx=20)
@@ -84,7 +165,7 @@ class AppVencimientoComida(ctk.CTk):
             text="Registrar Nuevo Alimento", 
             font=ctk.CTkFont(size=20, weight="bold")
         )
-        self.lbl_titulo_form.grid(row=0, column=0, columnspan=2, pady=15)
+        self.lbl_titulo_form.grid(row=0, column=0, columnspan=2, pady=10)
 
         # Nombre
         ctk.CTkLabel(frame_form, text="Nombre del Alimento:").grid(row=1, column=0, padx=20, pady=8, sticky="e")
